@@ -1588,35 +1588,37 @@ st_session_t* get_detected_client(st_proxy_session_t *st_ses,
     struct st_proxy_ses_sm_info_wrapper *p_info = NULL;
     multi_model_result_info_t *result_info = NULL;
 
+    if (list_empty(&st_ses->clients_list)) {
+        ALOGE("%s:[%d] no clients attached!!", __func__,
+            st_ses->sm_handle);
+        return NULL;
+    }
+    /*
+     * If only single client exist, this detection is not for merged
+     * sound model, hence return this as only available client. This holds
+     * for every first stage type: a custom (third party) model, such as the
+     * Google hotword on GCS, carries no multi model result to match on.
+     */
+    if (!check_for_multi_clients(st_ses)) {
+        ALOGV("%s:[%d] single client detection", __func__,
+            st_ses->sm_handle);
+        node = list_head(&st_ses->clients_list);
+        c_ses = node_to_item(node, st_session_t, hw_list_node);
+        if (c_ses->state == ST_STATE_ACTIVE) {
+            ALOGD("%s: detected c%d", __func__, c_ses->sm_handle);
+            return c_ses;
+        } else {
+            ALOGE("%s: detected c%d is not active", __func__,
+                c_ses->sm_handle);
+            return NULL;
+        }
+    }
+
     if (st_ses->f_stage_version == ST_MODULE_TYPE_GMM) {
         p_info = get_sm_info_for_model_id(st_ses, 0);
         if (!p_info) {
             ALOGE("%s: Unexpected, no matching sm_info" , __func__);
             return NULL;
-        }
-
-        if (list_empty(&st_ses->clients_list)) {
-            ALOGE("%s:[%d] no clients attached!!", __func__,
-                st_ses->sm_handle);
-            return NULL;
-        }
-        /*
-         * If only single client exist, this detection is not for merged
-         * sound model, hence return this as only available client
-         */
-        if (!check_for_multi_clients(st_ses)) {
-            ALOGV("%s:[%d] single client detection", __func__,
-                st_ses->sm_handle);
-            node = list_head(&st_ses->clients_list);
-            c_ses = node_to_item(node, st_session_t, hw_list_node);
-            if (c_ses->state == ST_STATE_ACTIVE) {
-                ALOGD("%s: detected c%d", __func__, c_ses->sm_handle);
-                return c_ses;
-            } else {
-                ALOGE("%s: detected c%d is not active", __func__,
-                    c_ses->sm_handle);
-                return NULL;
-            }
         }
 
         get_conf_levels_from_dsp_payload(st_ses, payload, payload_size,
