@@ -1867,6 +1867,8 @@ int st_hw_sess_gcs_init(st_hw_session_t *const p_ses,
     p_hw_ses->lab_processing_active = false;
     p_hw_ses->lab_fp_gcs = NULL;
     p_hw_ses->lab_fp_client = NULL;
+    list_init(&p_ses->lsm_ss_cfg_list);
+    list_init(&p_ses->sthw_cfg_list);
     pthread_condattr_init(&cond_attr);
     pthread_condattr_setclock(&cond_attr, CLOCK_MONOTONIC);
     pthread_cond_init(&p_hw_ses->callback_thread_cond, &cond_attr);
