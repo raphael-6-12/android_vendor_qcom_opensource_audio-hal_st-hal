@@ -2942,6 +2942,30 @@ static bool check_gcs_usecase_switch
     }
 }
 
+/*
+ * The recognition config is kept per client session; the proxy session never
+ * gets one. GCS (WDSP) still builds its detection params from it, so hand it
+ * the config of an active client, or of any client that has one.
+ */
+static struct sound_trigger_recognition_config *get_client_rc_config(
+    st_proxy_session_t *st_ses)
+{
+    struct listnode *node = NULL;
+    st_session_t *c_ses = NULL;
+    struct sound_trigger_recognition_config *rc_config = st_ses->rc_config;
+
+    list_for_each(node, &st_ses->clients_list) {
+        c_ses = node_to_item(node, st_session_t, hw_list_node);
+        if (!c_ses->rc_config)
+            continue;
+        if (c_ses->state == ST_STATE_ACTIVE)
+            return c_ses->rc_config;
+        if (!rc_config)
+            rc_config = c_ses->rc_config;
+    }
+    return rc_config;
+}
+
 static int start_hw_session(st_proxy_session_t *st_ses, st_hw_session_t *hw_ses,
     bool load_sm)
 {
@@ -3010,7 +3034,7 @@ static int start_hw_session(st_proxy_session_t *st_ses, st_hw_session_t *hw_ses,
     err |= HW_SES_ERR_MASK_DEVICE_SET;
 
     status = hw_ses->fptrs->reg_sm_params(hw_ses, st_ses->recognition_mode,
-        st_ses->lab_enabled, st_ses->rc_config);
+        st_ses->lab_enabled, get_client_rc_config(st_ses));
     if (status) {
         ALOGE("%s:[%d] failed to reg_sm_params err %d", __func__,
             st_ses->sm_handle, status);
@@ -3097,7 +3121,7 @@ static int restart_session(st_proxy_session_t *st_ses, st_hw_session_t *hw_ses)
     int status = 0;
 
     status = hw_ses->fptrs->restart(hw_ses, st_ses->recognition_mode,
-            st_ses->rc_config);
+            get_client_rc_config(st_ses));
     if (status == 0) {
         st_ses->hw_session_started = true;
     } else {
