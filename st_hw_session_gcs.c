@@ -993,6 +993,7 @@ static int reg_sm_params(st_hw_session_t *p_ses,
             }
         }
     }
+    p_ses->lab_enabled = capture_requested;
 
     return status;
 
