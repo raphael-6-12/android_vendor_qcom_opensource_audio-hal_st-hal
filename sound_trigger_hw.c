@@ -82,6 +82,7 @@
 static unsigned int stdev_ref_cnt = 0;
 static pthread_mutex_t stdev_init_lock;
 static struct sound_trigger_device *stdev = NULL;
+int dbg_trace_max_lab_reads;
 
 static struct sound_trigger_properties_extended_1_3 hw_properties_extended;
 
